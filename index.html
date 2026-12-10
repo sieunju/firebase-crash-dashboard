@@ -23,8 +23,8 @@
   main { padding: 16px 20px; max-width: 1400px; margin: 0 auto; }
   .controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
   .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-  .controls .wide { grid-column: span 2; }
-  select, button { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  .controls .wide { grid-column: span 2; align-items: flex-end; }
+  select, button, input[type="search"] { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
   button { cursor: pointer; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   button:disabled { opacity: .5; cursor: default; }
@@ -96,6 +96,9 @@
         <option value="SIGNAL_EARLY">시작 직후</option>
         <option value="SIGNAL_REPETITIVE">반복</option>
       </select>
+    </label>
+    <label>검색
+      <input id="search" type="search" placeholder="제목/부제목으로 필터" />
     </label>
     <div class="row wide">
       <button class="primary" id="loadIssues">이슈 목록 가져오기</button>
@@ -189,9 +192,15 @@ function renderIssues() {
   $("issueSection").classList.remove("hidden");
   $("detailSection").classList.add("hidden");
   currentEvents = [];
+  const q = $("search").value.trim().toLowerCase();
   const list = $("issueList");
   list.innerHTML = "";
-  issues.forEach((issue) => {
+  const shown = issues.filter((i) => !q || `${i.title || ""} ${i.subtitle || ""}`.toLowerCase().includes(q));
+  if (!shown.length) {
+    list.innerHTML = '<li class="meta">일치하는 이슈가 없습니다.</li>';
+    return;
+  }
+  shown.forEach((issue) => {
     const li = document.createElement("li");
     li.className = "issue-item";
     const versions = issue.firstSeenVersion ? `${issue.firstSeenVersion} → ${issue.lastSeenVersion || "?"}` : "";
@@ -292,6 +301,7 @@ $("project").onchange = () => {
 $("os").onchange = loadApps;
 $("days").onchange = $("errorType").onchange = $("signal").onchange = () => issues && loadIssues();
 $("loadIssues").onclick = loadIssues;
+$("search").oninput = () => issues && renderIssues();
 $("backBtn").onclick = () => {
   $("detailSection").classList.add("hidden");
   $("issueSection").classList.remove("hidden");
